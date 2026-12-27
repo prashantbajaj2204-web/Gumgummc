@@ -1,4 +1,4 @@
-name: Battly Mobile Android CI
+name: Gum Gum MC Android CI
 
 permissions:
   contents: read
@@ -33,9 +33,6 @@ jobs:
             8
             21
 
-      - name: Verify Battly translations
-        run: python3 tools/i18n/audit_android_i18n.py
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           validate-wrappers: false
@@ -62,7 +59,7 @@ jobs:
       - name: Build Debug .apk
         run: |
           ./gradlew :app_pojavlauncher:assembleDebug --console=plain
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
+          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/Gum-Gum-MC-debug.apk
 
       - name: Build signed release artifacts
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
@@ -70,12 +67,11 @@ jobs:
         env:
           FIREBASE_PROD_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_PROD_GOOGLE_SERVICES_JSON_B64 }}
           GPLAY_KEYSTORE_B64: ${{ secrets.GPLAY_KEYSTORE_B64 }}
-          GPLAY_KEYSTORE_FILE: ${{ runner.temp }}/battly-upload.jks
+          GPLAY_KEYSTORE_FILE: ${{ runner.temp }}/gumgum-upload.jks
           GPLAY_KEY_ALIAS: ${{ secrets.GPLAY_KEY_ALIAS || 'upload' }}
           GPLAY_KEY_PASSWORD: ${{ secrets.GPLAY_KEY_PASSWORD || secrets.GPLAY_KEYSTORE_PASSWORD }}
           GPLAY_KEYSTORE_PASSWORD: ${{ secrets.GPLAY_KEYSTORE_PASSWORD }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-          PLAY_CONFIGURED: ${{ secrets.GPLAY_SERVICE_JSON != '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -89,10 +85,9 @@ jobs:
           printf '%s' "$FIREBASE_PROD_GOOGLE_SERVICES_JSON_B64" | base64 -d > "$config"
           printf '%s' "$GPLAY_KEYSTORE_B64" | base64 -d > "$GPLAY_KEYSTORE_FILE"
           unset FIREBASE_PROD_GOOGLE_SERVICES_JSON_B64 GPLAY_KEYSTORE_B64
-          echo "play_configured=$PLAY_CONFIGURED" >> "$GITHUB_OUTPUT"
           ./gradlew --no-daemon :app_pojavlauncher:bundleGplay :app_pojavlauncher:assembleGplay -PbattlyPlayChromebook=true -PbattlyPlayDexObfuscation=false --console=plain
           version=$(jq -er '.elements[0].versionName' app_pojavlauncher/build/outputs/apk/gplay/output-metadata.json)
-          apk="out/Battly-Mobile-$version.apk"
+          apk="out/Gum-Gum-MC-$version.apk"
           mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/app-gplay.aab
           mv app_pojavlauncher/build/outputs/apk/gplay/app_pojavlauncher-gplay.apk "$apk"
           sha256sum out/app-gplay.aab > out/app-gplay.aab.sha256
@@ -104,18 +99,18 @@ jobs:
         shell: pwsh
         run: |
           ./tools/android/verify-native-16kb.ps1 -Path ./out/app-gplay.aab -SkipZipAlign
-          $apk = Get-Item ./out/Battly-Mobile-*.apk
+          $apk = Get-Item ./out/Gum-Gum-MC-*.apk
           ./tools/android/verify-native-16kb.ps1 -Path $apk.FullName
 
       - name: Gen md5sums
         run: |
-          md5sum out/app-debug.apk > out/app-debug.md5
+          md5sum out/Gum-Gum-MC-debug.apk > out/Gum-Gum-MC-debug.md5
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: app-debug
-          path: out/app-debug.*
+          name: gum-gum-mc-debug
+          path: out/Gum-Gum-MC-debug.*
 
       - name: Upload AAB
         if: hashFiles('out/app-gplay.aab') != ''
@@ -127,23 +122,13 @@ jobs:
             out/app-gplay.aab.sha256
 
       - name: Upload signed release APK
-        if: hashFiles('out/Battly-Mobile-*.apk') != ''
+        if: hashFiles('out/Gum-Gum-MC-*.apk') != ''
         uses: actions/upload-artifact@v6
         with:
-          name: battly-mobile-release-apk
+          name: gum-gum-mc-release-apk
           path: |
-            out/Battly-Mobile-*.apk
-            out/Battly-Mobile-*.apk.sha256
-
-      - name: Upload onto the Google Play testing track
-        if: hashFiles('out/app-gplay.aab') != '' && steps.signed.outputs.play_configured == 'true'
-        uses: r0adkll/upload-google-play@v1.1.2
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GPLAY_SERVICE_JSON }}
-          packageName: com.tecnobros.battlylauncher
-          releaseFiles: out/app-gplay.aab
-          track: internal
-          inAppUpdatePriority: 5
+            out/Gum-Gum-MC-*.apk
+            out/Gum-Gum-MC-*.apk.sha256
 
   release:
     needs: build
@@ -154,7 +139,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v6
         with:
-          name: battly-mobile-release-apk
+          name: gum-gum-mc-release-apk
           path: out
       - uses: actions/download-artifact@v6
         with:
@@ -164,7 +149,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            out/Battly-Mobile-*.apk
-            out/Battly-Mobile-*.apk.sha256
+            out/Gum-Gum-MC-*.apk
+            out/Gum-Gum-MC-*.apk.sha256
             out/app-gplay.aab
             out/app-gplay.aab.sha256
